@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Férias</title>
+  <style>
+    :root {
+      --bg: #050807;
+      --panel: #0b110f;
+      --panel-2: #0f1714;
+      --text: #edfdf4;
+      --muted: #92aa9c;
+      --line: rgba(72, 255, 157, 0.20);
+      --green: #49ff9d;
+      --green-2: #14d875;
+      --green-soft: rgba(73, 255, 157, 0.10);
+      --danger: #ff5d71;
+      --danger-soft: rgba(255, 93, 113, 0.12);
+      --warning: #ffd66b;
+      --warning-soft: rgba(255, 214, 107, 0.12);
+      --blue: #6bdcff;
+      --shadow: 0 0 24px rgba(73, 255, 157, 0.08);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 0%, rgba(73,255,157,.08), transparent 28%),
+        radial-gradient(circle at 100% 20%, rgba(20,216,117,.06), transparent 30%),
+        var(--bg);
+    }
+
+    .app-shell {
+      width: min(1440px, calc(100% - 28px));
+      margin: 20px auto 50px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 22px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(15,23,20,.96), rgba(8,13,11,.96));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: #00150b;
+      background: var(--green);
+      box-shadow: 0 0 22px rgba(73,255,157,.28);
+      font-weight: 900;
+      letter-spacing: -1px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    h1 {
+      font-size: clamp(1.15rem, 2vw, 1.55rem);
+      letter-spacing: .01em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: .92rem;
+      margin-top: 4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 11px;
+      border-radius: 999px;
+      font-size: .82rem;
+      color: var(--green);
+      border: 1px solid var(--line);
+      background: var(--green-soft);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 410px) minmax(0, 1fr);
+      gap: 18px;
+      margin-top: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      background: rgba(11,17,15,.94);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-head h2 {
+      font-size: 1rem;
+      font-weight: 750;
+    }
+
+    .panel-body { padding: 18px 20px 20px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: .82rem;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    input, select, button {
+      font: inherit;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid rgba(146,170,156,.22);
+      background: #08100d;
+      color: var(--text);
+      border-radius: 11px;
+      padding: 11px 12px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(73,255,157,.10);
+    }
+
+    .field { margin-bottom: 13px; }
+
+    .period-card {
+      border: 1px solid rgba(146,170,156,.16);
+      background: rgba(15,23,20,.72);
+      border-radius: 13px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+
+    .period-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: .9rem;
+      font-weight: 750;
+    }
+
+    .days-chip {
+      color: var(--green);
+      background: var(--green-soft);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: .76rem;
+    }
+
+    .suggest-button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      padding: 14px 15px;
+      text-align: left;
+      color: var(--text);
+      border: 1px solid rgba(73,255,157,.52);
+      background:
+        linear-gradient(135deg, rgba(73,255,157,.18), rgba(20,216,117,.06)),
+        #0b1511;
+      box-shadow:
+        0 0 0 1px rgba(73,255,157,.08) inset,
+        0 0 22px rgba(73,255,157,.15);
+    }
+
+    .suggest-button:hover {
+      transform: translateY(-1px);
+      border-color: var(--green);
+      box-shadow: 0 0 28px rgba(73,255,157,.24);
+    }
+
+    .suggest-button small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .suggest-icon {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      color: #00150b;
+      background: var(--green);
+      box-shadow: 0 0 16px rgba(73,255,157,.30);
+      font-size: 1.1rem;
+    }
+
+    .suggestions-box {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .suggestion-card {
+      border: 1px solid rgba(73,255,157,.22);
+      background: rgba(15,23,20,.88);
+      border-radius: 13px;
+      padding: 13px;
+    }
+
+    .suggestion-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .suggestion-card h3 {
+      font-size: .88rem;
+      color: var(--green);
+    }
+
+    .suggestion-periods {
+      display: grid;
+      gap: 5px;
+      color: #d8e9df;
+      font-size: .82rem;
+      line-height: 1.4;
+    }
+
+    .use-suggestion {
+      width: 100%;
+      margin-top: 10px;
+      padding: 9px 11px;
+      color: var(--green);
+      background: var(--green-soft);
+      border: 1px solid var(--line);
+    }
+
+    .suggestion-status {
+      padding: 12px;
+      border: 1px solid rgba(146,170,156,.16);
+      border-radius: 12px;
+      color: var(--muted);
+      background: rgba(8,16,13,.65);
+      font-size: .84rem;
+      line-height: 1.45;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 11px;
+      padding: 12px 15px;
+      cursor: pointer;
+      font-weight: 800;
+      transition: .18s ease;
+    }
+
+    .primary {
+      color: #00150b;
+      background: var(--green);
+      box-shadow: 0 0 18px rgba(73,255,157,.18);
+    }
+
+    .primary:hover { transform: translateY(-1px); filter: brightness(1.05); }
+
+    .ghost {
+      color: var(--muted);
+      background: #101714;
+      border: 1px solid rgba(146,170,156,.18);
+    }
+
+    .rules {
+      margin-top: 16px;
+      display: grid;
+      gap: 8px;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+
+    .rule {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+    }
+
+    .rule strong { color: var(--text); }
+
+    .content-stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      border: 1px solid rgba(146,170,156,.16);
+      background: rgba(15,23,20,.70);
+      border-radius: 14px;
+      padding: 15px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: .78rem;
+    }
+
+    .metric-value {
+      font-size: 1.4rem;
+      font-weight: 900;
+      margin-top: 6px;
+      letter-spacing: -.03em;
+    }
+
+    .result {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      align-items: center;
+      border-radius: 14px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      background: var(--green-soft);
+    }
+
+    .result.invalid {
+      border-color: rgba(255,93,113,.35);
+      background: var(--danger-soft);
+    }
+
+    .result.pending {
+      border-color: rgba(255,214,107,.25);
+      background: var(--warning-soft);
+    }
+
+    .result-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #00150b;
+      background: var(--green);
+      font-weight: 1000;
+      font-size: 1.35rem;
+      box-shadow: 0 0 18px rgba(73,255,157,.22);
+    }
+
+    .result.invalid .result-icon {
+      color: white;
+      background: var(--danger);
+      box-shadow: 0 0 18px rgba(255,93,113,.18);
+    }
+
+    .result.pending .result-icon {
+      color: #1b1400;
+      background: var(--warning);
+      box-shadow: none;
+    }
+
+    .result-title {
+      font-weight: 900;
+      font-size: 1.05rem;
+    }
+
+    .result-text {
+      color: var(--muted);
+      font-size: .9rem;
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    .checklist {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid rgba(146,170,156,.14);
+      border-radius: 11px;
+      background: rgba(8,16,13,.6);
+      font-size: .86rem;
+    }
+
+    .ok { color: var(--green); }
+    .bad { color: var(--danger); }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid rgba(146,170,156,.14);
+      border-radius: 13px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(146,170,156,.10);
+      text-align: left;
+      font-size: .82rem;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--green);
+      background: rgba(73,255,157,.05);
+      position: sticky;
+      top: 0;
+    }
+
+    td { color: #d8e9df; }
+    tr:last-child td { border-bottom: 0; }
+
+    .calendar-toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .legend span {
+      font-size: .76rem;
+      padding: 5px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(146,170,156,.16);
+      background: rgba(15,23,20,.7);
+    }
+
+    .annual-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 12px;
+    }
+
+    .month {
+      border: 1px solid rgba(146,170,156,.14);
+      border-radius: 13px;
+      overflow: hidden;
+      background: rgba(8,16,13,.58);
+    }
+
+    .month-title {
+      padding: 10px 12px;
+      font-weight: 850;
+      border-bottom: 1px solid rgba(146,170,156,.12);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .month-scroll { overflow-x: auto; }
+
+    .days-35 {
+      display: grid;
+      grid-template-columns: repeat(35, minmax(31px, 1fr));
+      min-width: 1085px;
+    }
+
+    .cell {
+      min-height: 54px;
+      padding: 5px 3px;
+      border-right: 1px solid rgba(146,170,156,.08);
+      border-bottom: 1px solid rgba(146,170,156,.08);
+      text-align: center;
+      font-size: .69rem;
+    }
+
+    .cell:last-child { border-right: 0; }
+
+    .dow {
+      color: var(--muted);
+      font-size: .62rem;
+      margin-bottom: 4px;
+    }
+
+    .date-num {
+      font-weight: 900;
+      font-size: .78rem;
+    }
+
+    .status {
+      margin-top: 4px;
+      border-radius: 6px;
+      padding: 3px 2px;
+      font-weight: 800;
+      font-size: .64rem;
+    }
+
+    .s06 { color: var(--green); background: rgba(73,255,157,.10); }
+    .s18 { color: var(--blue); background: rgba(107,220,255,.10); }
+    .sf { color: #b6c4bc; background: rgba(182,196,188,.08); }
+    .sfv { color: #00150b; background: var(--green); box-shadow: 0 0 9px rgba(73,255,157,.18); }
+
+    .empty { opacity: .25; }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: .78rem;
+      line-height: 1.5;
+      margin-top: 12px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+
+    @media (max-width: 720px) {
+      .app-shell { width: min(100% - 16px, 1440px); margin-top: 8px; }
+      .topbar { align-items: flex-start; }
+      .badge { display: none; }
+      .annual-grid { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .actions { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media print {
+      body { background: white; color: black; }
+      .topbar, .panel { box-shadow: none; }
+      .sidebar, .calendar-panel, .actions, .badge { display: none !important; }
+      .layout { display: block; }
+      .panel { border-color: #bbb; background: white; }
+      .panel-head, .panel-body { color: black; }
+      .result-text, .metric-label, .footer-note { color: #444; }
+      th, td { color: black; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div>
+          <h1>Simulador de Férias</h1>
+          <p class="subtitle">Planeje seus períodos de férias conforme a escala de trabalho. O sistema calcula a pontuação, valida as regras e demonstra com transparência como chegou ao resultado.</p>
+        </div>
+      </div>
+      <div class="badge"><span class="dot"></span> Protótipo funcional</div>
+    </header>
+
+    <section class="layout">
+      <aside class="panel sidebar">
+        <div class="panel-head">
+          <h2>Dados da simulação</h2>
+          <span class="badge" id="scaleBadge">Escala 14×21</span>
+        </div>
+        <div class="panel-body">
+          <div class="field">
+            <label for="employeeName">Nome do empregado</label>
+            <input id="employeeName" type="text" placeholder="Digite o nome" />
+          </div>
+
+          <div class="field">
+            <label for="scaleType">Qual a sua escala?</label>
+            <select id="scaleType">
+              <option value="14x21">14 x 21</option>
+              <option value="4x6">4 x 6</option>
+            </select>
+          </div>
+
+          <p id="scaleNotice" class="footer-note" style="margin: -2px 0 14px;">
+            A versão atual realiza os cálculos completos da escala 14 x 21.
+          </p>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="turn">Turno</label>
+              <select id="turn">
+                <option value="A">Turno A</option>
+                <option value="B">Turno B</option>
+                <option value="C">Turno C</option>
+                <option value="D">Turno D</option>
+                <option value="E">Turno E</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="year">Ano</label>
+              <select id="year">
+                <option value="2026">2026</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="periodCount">Quantidade de períodos</label>
+            <select id="periodCount">
+              <option value="1">1 período</option>
+              <option value="2">2 períodos</option>
+              <option value="3">3 períodos</option>
+            </select>
+          </div>
+
+          <div id="periods"></div>
+
+          <button type="button" class="suggest-button" id="suggestBtn">
+            <span class="suggest-icon">✦</span>
+            <span>
+              <strong>Sugerir 3 opções de férias</strong>
+              <small>Mantém seus dias e procura datas próximas</small>
+            </span>
+          </button>
+
+          <div id="suggestionsBox" class="suggestions-box hidden" aria-live="polite"></div>
+
+          <div class="actions">
+            <button type="button" class="primary" id="simulateBtn">Simular férias</button>
+            <button type="button" class="ghost" id="clearBtn">Limpar</button>
+          </div>
+
+          <div class="rules">
+            <div class="rule"><span>•</span><span>Máximo de <strong>30 dias</strong> em até 3 períodos.</span></div>
+            <div class="rule"><span>•</span><span>Cada período deve ter ao menos <strong>5 dias</strong>.</span></div>
+            <div class="rule"><span>•</span><span>Um período deve ter <strong>14 dias ou mais</strong>.</span></div>
+            <div class="rule"><span>•</span><span>Saldo permitido: <strong>14×21 de −5 a 0</strong> e <strong>4×6 de −8 a 0</strong>.</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="content-stack">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Resultado</h2>
+            <button type="button" class="ghost" id="printBtn">Imprimir relatório</button>
+          </div>
+          <div class="panel-body">
+            <div id="resultBox" class="result pending" aria-live="polite">
+              <div class="result-icon">…</div>
+              <div>
+                <div class="result-title">Aguardando simulação</div>
+                <div class="result-text">Informe o turno e os períodos de férias para calcular o saldo da simulação.</div>
+              </div>
+            </div>
+
+            <div class="metrics" style="margin-top:14px">
+              <div class="metric">
+                <div class="metric-label">Dias programados</div>
+                <div class="metric-value" id="mDays">0</div>
+              </div>
+              <div class="metric">
+                <div class="metric-label">Saldo da simulação</div>
+                <div class="metric-value" id="mBalance">0</div>
+              </div>
+              <div class="metric">
+                <div class="metric-label">Dias em trabalho</div>
+                <div class="metric-value" id="mWork">0</div>
+              </div>
+              <div class="metric">
+                <div class="metric-label">Dias em folga</div>
+                <div class="metric-value" id="mOff">0</div>
+              </div>
+            </div>
+
+            <div id="checklist" class="checklist"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Resumo por período</h2>
+          </div>
+          <div class="panel-body">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Período</th>
+                    <th>Datas</th>
+                    <th>Dias</th>
+                    <th>Em trabalho</th>
+                    <th>Em folga</th>
+                  </tr>
+                </thead>
+                <tbody id="periodSummary">
+                  <tr><td colspan="5">Nenhuma simulação realizada.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Memória diária do cálculo</h2>
+            <span class="badge">Férias = 0 ponto no dia</span>
+          </div>
+          <div class="panel-body">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Escala original</th>
+                    <th>Situação aplicada</th>
+                    <th>Pontuação normal</th>
+                    <th>Pontuação aplicada</th>
+                  </tr>
+                </thead>
+                <tbody id="dailyMemory">
+                  <tr><td colspan="5">Os cálculos detalhados aparecerão aqui.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="footer-note">
+              Durante as férias, cada dia vale 0 ponto. O saldo existente antes do início das férias permanece congelado, e a contagem é retomada após o retorno.
+            </p>
+          </div>
+        </section>
+
+        <section class="panel calendar-panel">
+          <div class="panel-head">
+            <h2>Calendário anual da escala</h2>
+          </div>
+          <div class="panel-body">
+            <div class="calendar-toolbar">
+              <div class="legend">
+                <span>06h: diurno</span>
+                <span>18h: noturno</span>
+                <span>F: folga</span>
+                <span>FV: férias</span>
+              </div>
+            </div>
+            <div id="annualCalendar" class="annual-grid"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const TURN_ANCHORS = {
+      A: "2026-01-21",
+      B: "2026-01-28",
+      C: "2026-02-04",
+      D: "2026-02-11",
+      E: "2026-02-18"
+    };
+
+    const TURN_ANCHORS_4X6 = {
+      A: "2026-01-06",
+      B: "2026-01-08",
+      C: "2026-01-10",
+      D: "2026-01-02",
+      E: "2026-01-04"
+    };
+
+    const MONTHS = [
+      "Janeiro","Fevereiro","Março","Abril","Maio","Junho",
+      "Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"
+    ];
+    const DOW = ["D","S","T","Q","Q","S","S"];
+
+    const el = id => document.getElementById(id);
+    const periodsEl = el("periods");
+    const periodCountEl = el("periodCount");
+    const turnEl = el("turn");
+    const yearEl = el("year");
+    const scaleTypeEl = el("scaleType");
+
+    function parseDateLocal(value) {
+      if (!value) return null;
+      const [y,m,d] = value.split("-").map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0);
+    }
+
+    function toISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDate(date) {
+      return date.toLocaleDateString("pt-BR");
+    }
+
+    function daysBetween(a, b) {
+      return Math.floor((b - a) / 86400000);
+    }
+
+    function inclusiveDays(a, b) {
+      return daysBetween(a, b) + 1;
+    }
+
+    function addDays(date, n) {
+      const d = new Date(date);
+      d.setDate(d.getDate() + n);
+      return d;
+    }
+
+    function mod(n, m) {
+      return ((n % m) + m) % m;
+    }
+
+    function scheduleFor(date, turn) {
+      if (scaleTypeEl.value === "4x6") {
+        const anchor = parseDateLocal(TURN_ANCHORS_4X6[turn]);
+        const offset = mod(daysBetween(anchor, date), 10);
+
+        if (offset <= 1) return { code: "06h", normal: 1.5, type: "work" };
+        if (offset <= 3) return { code: "18h", normal: 1.5, type: "work" };
+        return { code: "F", normal: -1, type: "off" };
+      }
+
+      const anchor = parseDateLocal(TURN_ANCHORS[turn]);
+      const offset = mod(daysBetween(anchor, date), 35);
+
+      if (offset <= 6) return { code: "06h", normal: 1.5, type: "work" };
+      if (offset <= 13) return { code: "18h", normal: 1.5, type: "work" };
+      return { code: "F", normal: -1, type: "off" };
+    }
+
+    function updateScaleMode() {
+      const is1421 = scaleTypeEl.value === "14x21";
+      el("scaleBadge").textContent = is1421 ? "Escala 14×21" : "Escala 4×6";
+      el("scaleNotice").textContent = is1421
+        ? "A análise considera um ciclo de 35 dias, com saldo permitido de −5 a 0 pela Regra do 1118."
+        : "A análise considera dois ciclos consecutivos de 10 dias, totalizando 20 dias, com saldo permitido de −8 a 0 pela Regra do 1118.";
+      el("simulateBtn").disabled = false;
+      el("simulateBtn").style.opacity = "1";
+      el("simulateBtn").style.cursor = "pointer";
+
+      setResult(
+        null,
+        "Aguardando simulação",
+        "Informe o turno e os períodos de férias para calcular o saldo da simulação."
+      );
+      renderCalendar(collectPeriods());
+    }
+
+    function renderPeriods() {
+      const count = Number(periodCountEl.value);
+      const year = Number(yearEl.value);
+      periodsEl.innerHTML = "";
+
+      for (let i = 1; i <= count; i++) {
+        const card = document.createElement("div");
+        card.className = "period-card";
+        card.innerHTML = `
+          <div class="period-title">
+            <span>Período ${i}</span>
+            <span class="days-chip" id="daysChip${i}">0 dias</span>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label for="start${i}">Data inicial</label>
+              <input type="date" id="start${i}" min="${year}-01-01" max="${year}-12-31">
+            </div>
+            <div>
+              <label for="end${i}">Data final</label>
+              <input type="date" id="end${i}" min="${year}-01-01" max="${year}-12-31">
+            </div>
+          </div>
+        `;
+        periodsEl.appendChild(card);
+
+        ["start","end"].forEach(prefix => {
+          card.querySelector(`#${prefix}${i}`).addEventListener("change", () => updateDaysChip(i));
+        });
+      }
+    }
+
+    function updateDaysChip(i) {
+      const start = parseDateLocal(el(`start${i}`).value);
+      const end = parseDateLocal(el(`end${i}`).value);
+      let text = "0 dias";
+      if (start && end && end >= start) text = `${inclusiveDays(start, end)} dias`;
+      el(`daysChip${i}`).textContent = text;
+    }
+
+    function collectPeriods() {
+      const count = Number(periodCountEl.value);
+      const periods = [];
+      for (let i = 1; i <= count; i++) {
+        const start = parseDateLocal(el(`start${i}`).value);
+        const end = parseDateLocal(el(`end${i}`).value);
+        periods.push({ index: i, start, end });
+      }
+      return periods;
+    }
+
+    function validatePeriods(periods) {
+      const errors = [];
+      const complete = periods.every(p => p.start && p.end && p.end >= p.start);
+      if (!complete) errors.push("Preencha corretamente todas as datas.");
+
+      const validPeriods = periods.filter(p => p.start && p.end && p.end >= p.start);
+      const durations = validPeriods.map(p => inclusiveDays(p.start, p.end));
+      const total = durations.reduce((a,b) => a+b, 0);
+
+      if (validPeriods.length && durations.some(d => d < 5)) {
+        errors.push("Cada período deve ter pelo menos 5 dias.");
+      }
+      if (total > 30) errors.push("O total de férias não pode ultrapassar 30 dias.");
+      if (validPeriods.length && !durations.some(d => d >= 14)) {
+        errors.push("Pelo menos um período deve ter 14 dias ou mais.");
+      }
+
+      const sorted = validPeriods.slice().sort((a,b) => a.start - b.start);
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i].start <= sorted[i-1].end) {
+          errors.push("Os períodos de férias não podem se sobrepor.");
+          break;
+        }
+      }
+
+      return { errors, total, durations };
+    }
+
+    function calculate(periods, turn) {
+      let cumulative = 0;
+      let workDays = 0;
+      let offDays = 0;
+      const daily = [];
+      const summaries = [];
+
+      for (const p of periods) {
+        let work = 0;
+        let off = 0;
+        let impact = 0;
+
+        for (let d = new Date(p.start); d <= p.end; d = addDays(d, 1)) {
+          const sch = scheduleFor(d, turn);
+          const dayImpact = 0 - sch.normal;
+
+          if (sch.type === "work") {
+            work++;
+            workDays++;
+          } else {
+            off++;
+            offDays++;
+          }
+
+          impact += dayImpact;
+          cumulative += dayImpact;
+
+          daily.push({
+            date: new Date(d),
+            original: sch.code,
+            normal: sch.normal,
+            vacation: 0,
+            impact: dayImpact,
+            cumulative
+          });
+        }
+
+        summaries.push({
+          index: p.index,
+          start: p.start,
+          end: p.end,
+          days: inclusiveDays(p.start, p.end),
+          work,
+          off,
+          impact
+        });
+      }
+
+      daily.sort((a,b) => a.date - b.date);
+      cumulative = 0;
+      daily.forEach(row => {
+        cumulative += row.impact;
+        row.cumulative = cumulative;
+      });
+
+      return {
+        daily,
+        summaries,
+        workDays,
+        offDays,
+        finalBalance: cumulative
+      };
+    }
+
+    function analysisWindows(periods, turn) {
+      const scale = scaleTypeEl.value;
+      const anchor = parseDateLocal(scale === "4x6" ? TURN_ANCHORS_4X6[turn] : TURN_ANCHORS[turn]);
+      const windowSize = scale === "4x6" ? 20 : 35;
+      const vacationDates = vacationSet(periods);
+
+      if (!periods.length) return [];
+
+      const minDate = periods.reduce((min, p) => p.start < min ? p.start : min, periods[0].start);
+      const maxDate = periods.reduce((max, p) => p.end > max ? p.end : max, periods[0].end);
+
+      const minOffset = daysBetween(anchor, minDate);
+      const firstWindowIndex = Math.floor(minOffset / windowSize);
+      const maxOffset = daysBetween(anchor, maxDate);
+      const lastWindowIndex = Math.floor(maxOffset / windowSize);
+
+      const windows = [];
+
+      for (let wi = firstWindowIndex; wi <= lastWindowIndex; wi++) {
+        const start = addDays(anchor, wi * windowSize);
+        const end = addDays(start, windowSize - 1);
+        let balance = 0;
+        let touched = false;
+
+        for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
+          if (!vacationDates.has(toISO(d))) continue;
+          touched = true;
+          const sch = scheduleFor(d, turn);
+          balance += 0 - sch.normal;
+        }
+
+        if (touched) {
+          windows.push({
+            start,
+            end,
+            balance,
+            minAllowed: scale === "4x6" ? -8 : -5,
+            maxAllowed: 0
+          });
+        }
+      }
+
+      return windows;
+    }
+
+    function numberPt(value) {
+      return Number(value).toLocaleString("pt-BR", {
+        minimumFractionDigits: Number.isInteger(value) ? 0 : 1,
+        maximumFractionDigits: 1
+      });
+    }
+
+    function signPt(value) {
+      if (value > 0) return `+${numberPt(value)}`;
+      return numberPt(value);
+    }
+
+    function setResult(valid, title, text) {
+      const box = el("resultBox");
+      box.className = `result ${valid === null ? "pending" : valid ? "" : "invalid"}`;
+      box.querySelector(".result-icon").textContent = valid === null ? "…" : valid ? "✓" : "!";
+      box.querySelector(".result-title").textContent = title;
+      box.querySelector(".result-text").textContent = text;
+    }
+
+    function renderChecklist(validation, calc, windows = []) {
+      const minAllowed = scaleTypeEl.value === "4x6" ? -8 : -5;
+      const allWindowsValid = windows.length > 0 && windows.every(w => w.balance >= minAllowed && w.balance <= 0);
+
+      const checks = [
+        {
+          label: "Datas preenchidas e sem sobreposição",
+          pass: !validation.errors.some(e => e.includes("Preencha") || e.includes("sobrepor"))
+        },
+        {
+          label: "Total de férias de até 30 dias",
+          pass: validation.total <= 30
+        },
+        {
+          label: "Cada período com no mínimo 5 dias",
+          pass: validation.durations.length > 0 && validation.durations.every(d => d >= 5)
+        },
+        {
+          label: "Ao menos um período com 14 dias ou mais",
+          pass: validation.durations.some(d => d >= 14)
+        },
+        {
+          label: `Saldo em cada janela não menor que ${minAllowed}`,
+          pass: windows.length > 0 && windows.every(w => w.balance >= minAllowed)
+        },
+        {
+          label: "Saldo em cada janela não positivo",
+          pass: windows.length > 0 && windows.every(w => w.balance <= 0)
+        },
+        {
+          label: "Regra do 1118 atendida",
+          pass: allWindowsValid
+        }
+      ];
+
+      el("checklist").innerHTML = checks.map(c => `
+        <div class="check">
+          <span>${c.label}</span>
+          <strong class="${c.pass ? "ok" : "bad"}">${c.pass ? "ATENDIDA" : "NÃO ATENDIDA"}</strong>
+        </div>
+      `).join("");
+    }
+
+    function renderSummaries(summaries) {
+      el("periodSummary").innerHTML = summaries.length ? summaries.map(s => `
+        <tr>
+          <td>Período ${s.index}</td>
+          <td>${formatDate(s.start)} a ${formatDate(s.end)}</td>
+          <td>${s.days}</td>
+          <td>${s.work}</td>
+          <td>${s.off}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="5">Nenhum período válido.</td></tr>`;
+    }
+
+    function renderDaily(daily) {
+      el("dailyMemory").innerHTML = daily.length ? daily.map(r => `
+        <tr>
+          <td>${formatDate(r.date)}</td>
+          <td>${r.original}</td>
+          <td>FV</td>
+          <td>${signPt(r.normal)}</td>
+          <td>0</td>
+        </tr>
+      `).join("") : `<tr><td colspan="5">Nenhum cálculo diário disponível.</td></tr>`;
+    }
+
+    function vacationSet(periods) {
+      const set = new Set();
+      for (const p of periods) {
+        if (!p.start || !p.end || p.end < p.start) continue;
+        for (let d = new Date(p.start); d <= p.end; d = addDays(d, 1)) {
+          set.add(toISO(d));
+        }
+      }
+      return set;
+    }
+
+    function renderCalendar(periods = []) {
+      const year = Number(yearEl.value);
+      const turn = turnEl.value;
+      const vacations = vacationSet(periods);
+      const container = el("annualCalendar");
+      container.innerHTML = "";
+
+      const is4x6 = scaleTypeEl.value === "4x6";
+      const columnCount = is4x6 ? 40 : 35;
+      const weekLabels = ["S", "T", "Q", "Q", "S", "S", "D"];
+
+      // Modelo informado para 14×21 em 2026.
+      const rotatedStartDay1421 = [5, 9, 16, 20, 25, 29, null, 3, 7, 12, 16, 21];
+
+      // Na escala 4×6, janeiro inicia com o dia 1 na coluna 14.
+      // Os demais meses mantêm o mesmo princípio circular, iniciando no ponto
+      // correspondente à continuidade dos 40 dias.
+      const startColumn4x6 = [];
+      let col = 14;
+      for (let month = 0; month < 12; month++) {
+        startColumn4x6.push(col);
+        const daysInMonth = new Date(year, month + 1, 0, 12).getDate();
+        col = ((col - 1 + daysInMonth) % 40) + 1;
+      }
+
+      for (let month = 0; month < 12; month++) {
+        const monthBox = document.createElement("section");
+        monthBox.className = "month";
+        const daysInMonth = new Date(year, month + 1, 0, 12).getDate();
+
+        const title = document.createElement("div");
+        title.className = "month-title";
+        title.innerHTML = `<span>${MONTHS[month]}</span><span style="color:var(--muted);font-size:.75rem">${columnCount} colunas</span>`;
+        monthBox.appendChild(title);
+
+        const scroll = document.createElement("div");
+        scroll.className = "month-scroll";
+        const grid = document.createElement("div");
+        grid.className = "days-35";
+        grid.style.gridTemplateColumns = `repeat(${columnCount}, minmax(31px, 1fr))`;
+        grid.style.minWidth = `${columnCount * 31}px`;
+
+        const values = new Array(columnCount).fill(null);
+
+        if (is4x6) {
+          const startCol = startColumn4x6[month] - 1;
+          for (let day = 1; day <= daysInMonth; day++) {
+            values[(startCol + day - 1) % columnCount] = day;
+          }
+        } else if (month === 6) {
+          values[2] = 1;
+          for (let day = 2; day <= daysInMonth; day++) values[day + 1] = day;
+        } else {
+          const startDay = rotatedStartDay1421[month];
+          const orderedDays = [];
+          for (let day = startDay; day <= daysInMonth; day++) orderedDays.push(day);
+          for (let day = 1; day < startDay; day++) orderedDays.push(day);
+          orderedDays.forEach((day, i) => values[i] = day);
+        }
+
+        values.forEach((day, i) => {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+
+          if (day === null) {
+            cell.classList.add("empty");
+            cell.innerHTML = `<div class="dow">${weekLabels[i % 7]}</div>`;
+          } else {
+            const date = new Date(year, month, day, 12);
+            const sch = scheduleFor(date, turn);
+            const isVacation = vacations.has(toISO(date));
+            const code = isVacation ? "FV" : sch.code;
+            const className = isVacation ? "sfv" : sch.code === "06h" ? "s06" : sch.code === "18h" ? "s18" : "sf";
+            cell.innerHTML = `
+              <div class="dow">${weekLabels[i % 7]}</div>
+              <div class="date-num">${day}</div>
+              <div class="status ${className}">${code}</div>
+            `;
+          }
+          grid.appendChild(cell);
+        });
+
+        scroll.appendChild(grid);
+        monthBox.appendChild(scroll);
+        container.appendChild(monthBox);
+      }
+    }
+
+    function simulate() {
+      const periods = collectPeriods();
+      const validation = validatePeriods(periods);
+      const validPeriods = periods.filter(p => p.start && p.end && p.end >= p.start);
+      const calc = validPeriods.length ? calculate(validPeriods, turnEl.value) : null;
+      const windows = validPeriods.length ? analysisWindows(validPeriods, turnEl.value) : [];
+      const minAllowed = scaleTypeEl.value === "4x6" ? -8 : -5;
+      const windowLabel = scaleTypeEl.value === "4x6" ? "bloco de 20 dias" : "ciclo de 35 dias";
+
+      el("mDays").textContent = validation.total;
+      el("mBalance").textContent = calc ? signPt(calc.finalBalance) : "0";
+      el("mWork").textContent = calc ? calc.workDays : "0";
+      el("mOff").textContent = calc ? calc.offDays : "0";
+
+      renderChecklist(validation, calc, windows);
+      renderSummaries(calc ? calc.summaries : []);
+      renderDaily(calc ? calc.daily : []);
+      renderCalendar(validPeriods);
+
+      if (validation.errors.length) {
+        setResult(false, "Simulação não aprovada", validation.errors.join(" "));
+        return;
+      }
+
+      const invalidNegative = windows.find(w => w.balance < minAllowed);
+      const invalidPositive = windows.find(w => w.balance > 0);
+
+      if (invalidNegative) {
+        setResult(
+          false,
+          "Simulação não aprovada",
+          `No ${windowLabel} de ${formatDate(invalidNegative.start)} a ${formatDate(invalidNegative.end)}, o saldo foi ${signPt(invalidNegative.balance)}, menor que o limite de ${minAllowed}. Escolha outras datas.`
+        );
+      } else if (invalidPositive) {
+        setResult(
+          false,
+          "Simulação não aprovada",
+          `No ${windowLabel} de ${formatDate(invalidPositive.start)} a ${formatDate(invalidPositive.end)}, o saldo foi ${signPt(invalidPositive.balance)}. Não é permitido saldo positivo.`
+        );
+      } else {
+        const worstBalance = windows.length ? Math.min(...windows.map(w => w.balance)) : 0;
+        const ruleText = worstBalance < 0
+          ? "O saldo negativo está dentro da tolerância prevista pela Regra do 1118."
+          : "A programação encerrou a análise com saldo zero.";
+        setResult(
+          true,
+          "Simulação aprovada",
+          `Todos os períodos analisados ficaram entre ${minAllowed} e 0. ${ruleText}`
+        );
+      }
+    }
+
+    function programIsValid(periods) {
+      const validation = validatePeriods(periods);
+      if (validation.errors.length) return null;
+
+      const windows = analysisWindows(periods, turnEl.value);
+      const minAllowed = scaleTypeEl.value === "4x6" ? -8 : -5;
+
+      if (!windows.length) return null;
+      if (!windows.every(w => w.balance >= minAllowed && w.balance <= 0)) return null;
+
+      const calc = calculate(periods, turnEl.value);
+      const worstBalance = Math.min(...windows.map(w => w.balance));
+      const totalDistanceFromZero = windows.reduce((sum, w) => sum + Math.abs(w.balance), 0);
+
+      return {
+        periods,
+        windows,
+        calc,
+        worstBalance,
+        score: totalDistanceFromZero + (calc.workDays * 0.002)
+      };
+    }
+
+    function cloneShiftedPeriods(referencePeriods, offsets) {
+      return referencePeriods.map((p, i) => ({
+        index: i + 1,
+        start: addDays(p.start, offsets[i]),
+        end: addDays(p.end, offsets[i])
+      }));
+    }
+
+    function suggestionDistance(referencePeriods, candidatePeriods) {
+      return candidatePeriods.reduce((sum, p, i) => {
+        return sum + Math.abs(daysBetween(referencePeriods[i].start, p.start));
+      }, 0);
+    }
+
+    function findVacationSuggestions(referencePeriods) {
+      const year = Number(yearEl.value);
+      const yearStart = new Date(year, 0, 1, 12);
+      const yearEnd = new Date(year, 11, 31, 12);
+      const originalKey = referencePeriods
+        .map(p => `${toISO(p.start)}_${toISO(p.end)}`)
+        .join("|");
+
+      // Pesquisa primeiro nas datas mais próximas da simulação informada.
+      const offsetOrder = [0];
+      for (let distance = 1; distance <= 60; distance++) {
+        offsetOrder.push(-distance, distance);
+      }
+
+      const candidates = [];
+      const seen = new Set();
+
+      function testOffsets(offsets) {
+        const periods = cloneShiftedPeriods(referencePeriods, offsets);
+
+        if (periods.some(p => p.start < yearStart || p.end > yearEnd)) return;
+
+        const key = periods.map(p => `${toISO(p.start)}_${toISO(p.end)}`).join("|");
+        if (key === originalKey || seen.has(key)) return;
+        seen.add(key);
+
+        const valid = programIsValid(periods);
+        if (!valid) return;
+
+        valid.distance = suggestionDistance(referencePeriods, periods);
+        valid.maxShift = Math.max(...offsets.map(Math.abs));
+        valid.offsets = offsets.slice();
+        candidates.push(valid);
+      }
+
+      if (referencePeriods.length === 1) {
+        for (const a of offsetOrder) {
+          testOffsets([a]);
+        }
+      } else if (referencePeriods.length === 2) {
+        for (const a of offsetOrder) {
+          for (const b of offsetOrder) {
+            testOffsets([a, b]);
+            if (candidates.length >= 120) break;
+          }
+          if (candidates.length >= 120) break;
+        }
+      } else {
+        // Para três períodos, busca primeiro deslocamentos conjuntos e,
+        // depois, pequenos ajustes individuais próximos às datas escolhidas.
+        for (const common of offsetOrder) {
+          testOffsets([common, common, common]);
+        }
+
+        const localOffsets = [0];
+        for (let distance = 1; distance <= 30; distance++) {
+          localOffsets.push(-distance, distance);
+        }
+
+        for (const a of localOffsets) {
+          for (const b of localOffsets) {
+            for (const c of localOffsets) {
+              testOffsets([a, b, c]);
+              if (candidates.length >= 180) break;
+            }
+            if (candidates.length >= 180) break;
+          }
+          if (candidates.length >= 180) break;
+        }
+      }
+
+      candidates.sort((a, b) =>
+        a.distance - b.distance ||
+        a.maxShift - b.maxShift ||
+        a.score - b.score ||
+        b.worstBalance - a.worstBalance
+      );
+
+      const selected = [];
+      const usedKeys = new Set();
+
+      for (const candidate of candidates) {
+        const monthKey = candidate.periods.map(p => p.start.getMonth()).join("-");
+        if (usedKeys.has(monthKey) && selected.length < 2) continue;
+
+        selected.push(candidate);
+        usedKeys.add(monthKey);
+
+        if (selected.length === 3) break;
+      }
+
+      if (selected.length < 3) {
+        for (const candidate of candidates) {
+          if (selected.includes(candidate)) continue;
+          selected.push(candidate);
+          if (selected.length === 3) break;
+        }
+      }
+
+      return selected;
+    }
+
+    function applySuggestion(index) {
+      const suggestion = window.currentVacationSuggestions[index];
+      if (!suggestion) return;
+
+      periodCountEl.value = String(suggestion.periods.length);
+      renderPeriods();
+
+      suggestion.periods.forEach((p, i) => {
+        el(`start${i + 1}`).value = toISO(p.start);
+        el(`end${i + 1}`).value = toISO(p.end);
+        updateDaysChip(i + 1);
+      });
+
+      simulate();
+      el("resultBox").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function renderSuggestions(suggestions) {
+      const box = el("suggestionsBox");
+      box.classList.remove("hidden");
+
+      if (!suggestions.length) {
+        box.innerHTML = `
+          <div class="suggestion-status">
+            Não foram encontradas três combinações válidas neste ano para o turno selecionado.
+            Tente outro turno ou faça uma simulação manual.
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = suggestions.map((s, index) => {
+        const periodsText = s.periods.map((p, i) =>
+          `<div><strong>${i + 1}º período:</strong> ${formatDate(p.start)} a ${formatDate(p.end)} — ${inclusiveDays(p.start, p.end)} dias</div>`
+        ).join("");
+
+        const minAllowed = scaleTypeEl.value === "4x6" ? -8 : -5;
+        const lowest = Math.min(...s.windows.map(w => w.balance));
+
+        return `
+          <article class="suggestion-card">
+            <div class="suggestion-card-head">
+              <h3>Opção ${index + 1}</h3>
+              <span class="days-chip">${s.periods.length} período${s.periods.length > 1 ? "s" : ""}</span>
+            </div>
+            <div class="suggestion-periods">${periodsText}</div>
+            <p class="footer-note" style="margin-top:8px">
+              Total preservado: ${s.periods.reduce((sum, p) => sum + inclusiveDays(p.start, p.end), 0)} dias.
+              Menor saldo analisado: ${signPt(lowest)}. Deslocamento total das datas: ${s.distance} dia${s.distance === 1 ? "" : "s"}.
+            </p>
+            <button type="button" class="use-suggestion" data-suggestion-index="${index}">
+              Usar esta opção
+            </button>
+          </article>
+        `;
+      }).join("");
+
+      box.querySelectorAll("[data-suggestion-index]").forEach(button => {
+        button.addEventListener("click", () => applySuggestion(Number(button.dataset.suggestionIndex)));
+      });
+    }
+
+    function suggestVacations() {
+      const box = el("suggestionsBox");
+      box.classList.remove("hidden");
+
+      const referencePeriods = collectPeriods();
+      const validation = validatePeriods(referencePeriods);
+
+      if (validation.errors.length) {
+        box.innerHTML = `
+          <div class="suggestion-status">
+            Preencha primeiro os períodos desejados. O sistema manterá exatamente
+            ${validation.total || "a quantidade de"} dias informados e buscará datas próximas.
+            ${validation.errors.join(" ")}
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="suggestion-status">
+          Procurando três alternativas próximas às datas informadas,
+          mantendo ${validation.total} dias em ${referencePeriods.length}
+          período${referencePeriods.length > 1 ? "s" : ""}...
+        </div>
+      `;
+
+      setTimeout(() => {
+        const suggestions = findVacationSuggestions(referencePeriods);
+        window.currentVacationSuggestions = suggestions;
+        renderSuggestions(suggestions);
+
+        if (!suggestions.length) {
+          box.innerHTML = `
+            <div class="suggestion-status">
+              Não foram encontradas alternativas válidas próximas às datas escolhidas,
+              mantendo os mesmos ${validation.total} dias e a mesma divisão dos períodos.
+              Tente datas iniciais um pouco diferentes.
+            </div>
+          `;
+        }
+      }, 30);
+    }
+
+    function clearAll() {
+      el("employeeName").value = "";
+      el("scaleType").value = "14x21";
+      el("turn").value = "A";
+      el("year").value = "2026";
+      el("periodCount").value = "1";
+      renderPeriods();
+      updateScaleMode();
+      el("mDays").textContent = "0";
+      el("mBalance").textContent = "0";
+      el("mWork").textContent = "0";
+      el("mOff").textContent = "0";
+      el("checklist").innerHTML = "";
+      el("suggestionsBox").classList.add("hidden");
+      el("suggestionsBox").innerHTML = "";
+      window.currentVacationSuggestions = [];
+      el("periodSummary").innerHTML = `<tr><td colspan="5">Nenhuma simulação realizada.</td></tr>`;
+      el("dailyMemory").innerHTML = `<tr><td colspan="5">Os cálculos detalhados aparecerão aqui.</td></tr>`;
+      setResult(null, "Aguardando simulação", "Informe o turno e os períodos de férias para calcular o saldo da simulação.");
+      renderCalendar([]);
+    }
+
+    scaleTypeEl.addEventListener("change", updateScaleMode);
+    periodCountEl.addEventListener("change", renderPeriods);
+    yearEl.addEventListener("change", () => {
+      renderPeriods();
+      renderCalendar([]);
+    });
+    turnEl.addEventListener("change", () => renderCalendar(collectPeriods()));
+    el("suggestBtn").addEventListener("click", suggestVacations);
+    el("simulateBtn").addEventListener("click", simulate);
+    el("clearBtn").addEventListener("click", clearAll);
+    el("printBtn").addEventListener("click", () => window.print());
+
+    renderPeriods();
+    updateScaleMode();
+    renderCalendar([]);
+  </script>
+</body>
+</html>
