@@ -511,6 +511,17 @@
       gap: 12px;
     }
 
+    .calendar-year-heading {
+      margin: 22px 0 10px;
+      padding: 11px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: var(--green);
+      background: var(--green-soft);
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+
     .month {
       border: 1px solid rgba(146,170,156,.14);
       border-radius: 13px;
@@ -678,7 +689,7 @@
             <span class="suggest-icon">✦</span>
             <span>
               <strong>Sugerir 3 opções de férias</strong>
-              <small>Mantém seus dias e procura datas próximas</small>
+              <small>Mantém seus dias e busca até 60 dias antes ou depois</small>
             </span>
           </button>
 
@@ -912,6 +923,10 @@
     function renderPeriods() {
       const count = Number(periodCountEl.value);
       const year = Number(yearEl.value);
+      const today = new Date();
+      today.setHours(12, 0, 0, 0);
+      const minDate = toISO(today);
+      const maxDate = `${year + 1}-12-31`;
       periodsEl.innerHTML = "";
 
       for (let i = 1; i <= count; i++) {
@@ -925,11 +940,11 @@
           <div class="grid-2">
             <div>
               <label for="start${i}">Data inicial</label>
-              <input type="date" id="start${i}" min="${year}-01-01" max="${year}-12-31">
+              <input type="date" id="start${i}" min="${minDate}" max="${maxDate}">
             </div>
             <div>
               <label for="end${i}">Data final</label>
-              <input type="date" id="end${i}" min="${year}-01-01" max="${year}-12-31">
+              <input type="date" id="end${i}" min="${minDate}" max="${maxDate}">
             </div>
           </div>
         `;
@@ -940,6 +955,7 @@
         });
       }
     }
+
 
     function updateDaysChip(i) {
       const start = parseDateLocal(el(`start${i}`).value);
@@ -962,6 +978,9 @@
 
     function validatePeriods(periods) {
       const errors = [];
+      const today = new Date();
+      today.setHours(12, 0, 0, 0);
+
       const complete = periods.every(p => p.start && p.end && p.end >= p.start);
       if (!complete) errors.push("Preencha corretamente todas as datas.");
 
@@ -969,6 +988,9 @@
       const durations = validPeriods.map(p => inclusiveDays(p.start, p.end));
       const total = durations.reduce((a,b) => a+b, 0);
 
+      if (validPeriods.some(p => p.start < today || p.end < today)) {
+        errors.push("Não é possível programar férias em períodos passados. Escolha uma data a partir de hoje.");
+      }
       if (validPeriods.length && durations.some(d => d < 5)) {
         errors.push("Cada período deve ter pelo menos 5 dias.");
       }
@@ -983,10 +1005,15 @@
           errors.push("Os períodos de férias não podem se sobrepor.");
           break;
         }
+        if (sorted[i].start <= addDays(sorted[i-1].end, 1)) {
+          errors.push("Deve existir pelo menos um dia de intervalo entre os períodos de férias.");
+          break;
+        }
       }
 
       return { errors, total, durations };
     }
+
 
     function calculate(periods, turn) {
       let cumulative = 0;
@@ -1050,6 +1077,18 @@
         offDays,
         finalBalance: cumulative
       };
+    }
+
+    function periodBalances(periods, turn) {
+      return periods.map((p, index) => {
+        const calc = calculate([{ ...p, index: p.index || index + 1 }], turn);
+        return {
+          index: p.index || index + 1,
+          start: p.start,
+          end: p.end,
+          balance: calc.finalBalance
+        };
+      });
     }
 
     function analysisWindows(periods, turn) {
@@ -1117,39 +1156,21 @@
       box.querySelector(".result-text").textContent = text;
     }
 
-    function renderChecklist(validation, calc, windows = []) {
+    function renderChecklist(validation, calc, windows = [], balances = []) {
       const minAllowed = scaleTypeEl.value === "4x6" ? -8 : -5;
       const allWindowsValid = windows.length > 0 && windows.every(w => w.balance >= minAllowed && w.balance <= 0);
+      const allPeriodsValid = balances.length > 0 && balances.every(p => p.balance >= minAllowed && p.balance <= 0);
 
       const checks = [
-        {
-          label: "Datas preenchidas e sem sobreposição",
-          pass: !validation.errors.some(e => e.includes("Preencha") || e.includes("sobrepor"))
-        },
-        {
-          label: "Total de férias de até 30 dias",
-          pass: validation.total <= 30
-        },
-        {
-          label: "Cada período com no mínimo 5 dias",
-          pass: validation.durations.length > 0 && validation.durations.every(d => d >= 5)
-        },
-        {
-          label: "Ao menos um período com 14 dias ou mais",
-          pass: validation.durations.some(d => d >= 14)
-        },
-        {
-          label: `Saldo em cada janela não menor que ${minAllowed}`,
-          pass: windows.length > 0 && windows.every(w => w.balance >= minAllowed)
-        },
-        {
-          label: "Saldo em cada janela não positivo",
-          pass: windows.length > 0 && windows.every(w => w.balance <= 0)
-        },
-        {
-          label: "Regra do 1118 atendida",
-          pass: allWindowsValid
-        }
+        { label: "Datas preenchidas e sem sobreposição", pass: !validation.errors.some(e => e.includes("Preencha") || e.includes("sobrepor")) },
+        { label: "Datas não estão em períodos passados", pass: !validation.errors.some(e => e.includes("períodos passados")) },
+        { label: "Ao menos 1 dia livre entre os períodos", pass: !validation.errors.some(e => e.includes("um dia de intervalo")) },
+        { label: "Total de férias de até 30 dias", pass: validation.total <= 30 },
+        { label: "Cada período com no mínimo 5 dias", pass: validation.durations.length > 0 && validation.durations.every(d => d >= 5) },
+        { label: "Ao menos um período com 14 dias ou mais", pass: validation.durations.some(d => d >= 14) },
+        { label: `Cada período isolado entre ${minAllowed} e 0`, pass: allPeriodsValid },
+        { label: `Saldo em cada janela entre ${minAllowed} e 0`, pass: allWindowsValid },
+        { label: "Regra do 1118 atendida", pass: allPeriodsValid && allWindowsValid }
       ];
 
       el("checklist").innerHTML = checks.map(c => `
@@ -1159,6 +1180,7 @@
         </div>
       `).join("");
     }
+
 
     function renderSummaries(summaries) {
       el("periodSummary").innerHTML = summaries.length ? summaries.map(s => `
@@ -1196,92 +1218,97 @@
     }
 
     function renderCalendar(periods = []) {
-      const year = Number(yearEl.value);
+      const selectedYear = Number(yearEl.value);
       const turn = turnEl.value;
       const vacations = vacationSet(periods);
       const container = el("annualCalendar");
       container.innerHTML = "";
 
+      const years = [selectedYear];
+      if (periods.some(p => p.start && p.end && p.end.getFullYear() > selectedYear)) {
+        years.push(selectedYear + 1);
+      }
+
       const is4x6 = scaleTypeEl.value === "4x6";
       const columnCount = is4x6 ? 40 : 35;
-      const weekLabels = ["S", "T", "Q", "Q", "S", "S", "D"];
-
-      // Modelo informado para 14×21 em 2026.
+      const weekLabels = ["D", "S", "T", "Q", "Q", "S", "S"];
       const rotatedStartDay1421 = [5, 9, 16, 20, 25, 29, null, 3, 7, 12, 16, 21];
+      const baseDate = new Date(2026, 0, 1, 12);
+      const baseColumn = is4x6 ? 14 : 32;
 
-      // Na escala 4×6, janeiro inicia com o dia 1 na coluna 14.
-      // Os demais meses mantêm o mesmo princípio circular, iniciando no ponto
-      // correspondente à continuidade dos 40 dias.
-      const startColumn4x6 = [];
-      let col = 14;
-      for (let month = 0; month < 12; month++) {
-        startColumn4x6.push(col);
-        const daysInMonth = new Date(year, month + 1, 0, 12).getDate();
-        col = ((col - 1 + daysInMonth) % 40) + 1;
-      }
+      years.forEach(displayYear => {
+        const yearHeading = document.createElement("div");
+        yearHeading.className = "calendar-year-heading";
+        yearHeading.textContent = `Calendário ${displayYear}`;
+        container.appendChild(yearHeading);
 
-      for (let month = 0; month < 12; month++) {
-        const monthBox = document.createElement("section");
-        monthBox.className = "month";
-        const daysInMonth = new Date(year, month + 1, 0, 12).getDate();
+        for (let month = 0; month < 12; month++) {
+          const monthBox = document.createElement("section");
+          monthBox.className = "month";
+          const daysInMonth = new Date(displayYear, month + 1, 0, 12).getDate();
 
-        const title = document.createElement("div");
-        title.className = "month-title";
-        title.innerHTML = `<span>${MONTHS[month]}</span><span style="color:var(--muted);font-size:.75rem">${columnCount} colunas</span>`;
-        monthBox.appendChild(title);
+          const title = document.createElement("div");
+          title.className = "month-title";
+          title.innerHTML = `<span>${MONTHS[month]}</span><span style="color:var(--muted);font-size:.75rem">${columnCount} colunas</span>`;
+          monthBox.appendChild(title);
 
-        const scroll = document.createElement("div");
-        scroll.className = "month-scroll";
-        const grid = document.createElement("div");
-        grid.className = "days-35";
-        grid.style.gridTemplateColumns = `repeat(${columnCount}, minmax(31px, 1fr))`;
-        grid.style.minWidth = `${columnCount * 31}px`;
+          const scroll = document.createElement("div");
+          scroll.className = "month-scroll";
+          const grid = document.createElement("div");
+          grid.className = "days-35";
+          grid.style.gridTemplateColumns = `repeat(${columnCount}, minmax(31px, 1fr))`;
+          grid.style.minWidth = `${columnCount * 31}px`;
 
-        const values = new Array(columnCount).fill(null);
+          const values = new Array(columnCount).fill(null);
 
-        if (is4x6) {
-          const startCol = startColumn4x6[month] - 1;
-          for (let day = 1; day <= daysInMonth; day++) {
-            values[(startCol + day - 1) % columnCount] = day;
-          }
-        } else if (month === 6) {
-          values[2] = 1;
-          for (let day = 2; day <= daysInMonth; day++) values[day + 1] = day;
-        } else {
-          const startDay = rotatedStartDay1421[month];
-          const orderedDays = [];
-          for (let day = startDay; day <= daysInMonth; day++) orderedDays.push(day);
-          for (let day = 1; day < startDay; day++) orderedDays.push(day);
-          orderedDays.forEach((day, i) => values[i] = day);
-        }
-
-        values.forEach((day, i) => {
-          const cell = document.createElement("div");
-          cell.className = "cell";
-
-          if (day === null) {
-            cell.classList.add("empty");
-            cell.innerHTML = `<div class="dow">${weekLabels[i % 7]}</div>`;
+          if (!is4x6 && displayYear === 2026) {
+            if (month === 6) {
+              values[2] = 1;
+              for (let day = 2; day <= daysInMonth; day++) values[day + 1] = day;
+            } else {
+              const startDay = rotatedStartDay1421[month];
+              const orderedDays = [];
+              for (let day = startDay; day <= daysInMonth; day++) orderedDays.push(day);
+              for (let day = 1; day < startDay; day++) orderedDays.push(day);
+              orderedDays.forEach((day, i) => values[i] = day);
+            }
           } else {
-            const date = new Date(year, month, day, 12);
-            const sch = scheduleFor(date, turn);
-            const isVacation = vacations.has(toISO(date));
-            const code = isVacation ? "FV" : sch.code;
-            const className = isVacation ? "sfv" : sch.code === "06h" ? "s06" : sch.code === "18h" ? "s18" : "sf";
-            cell.innerHTML = `
-              <div class="dow">${weekLabels[i % 7]}</div>
-              <div class="date-num">${day}</div>
-              <div class="status ${className}">${code}</div>
-            `;
+            const firstDate = new Date(displayYear, month, 1, 12);
+            const firstColumn = mod((baseColumn - 1) + daysBetween(baseDate, firstDate), columnCount);
+            for (let day = 1; day <= daysInMonth; day++) {
+              values[(firstColumn + day - 1) % columnCount] = day;
+            }
           }
-          grid.appendChild(cell);
-        });
 
-        scroll.appendChild(grid);
-        monthBox.appendChild(scroll);
-        container.appendChild(monthBox);
-      }
+          values.forEach(day => {
+            const cell = document.createElement("div");
+            cell.className = "cell";
+
+            if (day === null) {
+              cell.classList.add("empty");
+              cell.innerHTML = `<div class="dow"></div>`;
+            } else {
+              const date = new Date(displayYear, month, day, 12);
+              const sch = scheduleFor(date, turn);
+              const isVacation = vacations.has(toISO(date));
+              const code = isVacation ? "FV" : sch.code;
+              const className = isVacation ? "sfv" : sch.code === "06h" ? "s06" : sch.code === "18h" ? "s18" : "sf";
+              cell.innerHTML = `
+                <div class="dow">${weekLabels[date.getDay()]}</div>
+                <div class="date-num">${day}</div>
+                <div class="status ${className}">${code}</div>
+              `;
+            }
+            grid.appendChild(cell);
+          });
+
+          scroll.appendChild(grid);
+          monthBox.appendChild(scroll);
+          container.appendChild(monthBox);
+        }
+      });
     }
+
 
     function simulate() {
       const periods = collectPeriods();
@@ -1289,15 +1316,16 @@
       const validPeriods = periods.filter(p => p.start && p.end && p.end >= p.start);
       const calc = validPeriods.length ? calculate(validPeriods, turnEl.value) : null;
       const windows = validPeriods.length ? analysisWindows(validPeriods, turnEl.value) : [];
+      const balances = validPeriods.length ? periodBalances(validPeriods, turnEl.value) : [];
       const minAllowed = scaleTypeEl.value === "4x6" ? -8 : -5;
       const windowLabel = scaleTypeEl.value === "4x6" ? "bloco de 20 dias" : "ciclo de 35 dias";
 
       el("mDays").textContent = validation.total;
-      el("mBalance").textContent = calc ? signPt(calc.finalBalance) : "0";
+      el("mBalance").textContent = balances.length ? signPt(Math.min(...balances.map(p => p.balance))) : "0";
       el("mWork").textContent = calc ? calc.workDays : "0";
       el("mOff").textContent = calc ? calc.offDays : "0";
 
-      renderChecklist(validation, calc, windows);
+      renderChecklist(validation, calc, windows, balances);
       renderSummaries(calc ? calc.summaries : []);
       renderDaily(calc ? calc.daily : []);
       renderCalendar(validPeriods);
@@ -1307,56 +1335,59 @@
         return;
       }
 
+      const invalidPeriodNegative = balances.find(p => p.balance < minAllowed);
+      const invalidPeriodPositive = balances.find(p => p.balance > 0);
+
+      if (invalidPeriodNegative) {
+        setResult(false, "Simulação não aprovada",
+          `O ${invalidPeriodNegative.index}º período, de ${formatDate(invalidPeriodNegative.start)} a ${formatDate(invalidPeriodNegative.end)}, apresentou saldo ${signPt(invalidPeriodNegative.balance)}, menor que o limite de ${minAllowed}. Cada período é analisado isoladamente.`);
+        return;
+      }
+
+      if (invalidPeriodPositive) {
+        setResult(false, "Simulação não aprovada",
+          `O ${invalidPeriodPositive.index}º período, de ${formatDate(invalidPeriodPositive.start)} a ${formatDate(invalidPeriodPositive.end)}, apresentou saldo positivo de ${signPt(invalidPeriodPositive.balance)}. Cada período é analisado isoladamente e não pode ter saldo positivo.`);
+        return;
+      }
+
       const invalidNegative = windows.find(w => w.balance < minAllowed);
       const invalidPositive = windows.find(w => w.balance > 0);
 
       if (invalidNegative) {
-        setResult(
-          false,
-          "Simulação não aprovada",
-          `No ${windowLabel} de ${formatDate(invalidNegative.start)} a ${formatDate(invalidNegative.end)}, o saldo foi ${signPt(invalidNegative.balance)}, menor que o limite de ${minAllowed}. Escolha outras datas.`
-        );
+        setResult(false, "Simulação não aprovada",
+          `No ${windowLabel} de ${formatDate(invalidNegative.start)} a ${formatDate(invalidNegative.end)}, o saldo foi ${signPt(invalidNegative.balance)}, menor que o limite de ${minAllowed}. Escolha outras datas.`);
       } else if (invalidPositive) {
-        setResult(
-          false,
-          "Simulação não aprovada",
-          `No ${windowLabel} de ${formatDate(invalidPositive.start)} a ${formatDate(invalidPositive.end)}, o saldo foi ${signPt(invalidPositive.balance)}. Não é permitido saldo positivo.`
-        );
+        setResult(false, "Simulação não aprovada",
+          `No ${windowLabel} de ${formatDate(invalidPositive.start)} a ${formatDate(invalidPositive.end)}, o saldo foi ${signPt(invalidPositive.balance)}. Não é permitido saldo positivo.`);
       } else {
-        const worstBalance = windows.length ? Math.min(...windows.map(w => w.balance)) : 0;
-        const ruleText = worstBalance < 0
-          ? "O saldo negativo está dentro da tolerância prevista pela Regra do 1118."
-          : "A programação encerrou a análise com saldo zero.";
-        setResult(
-          true,
-          "Simulação aprovada",
-          `Todos os períodos analisados ficaram entre ${minAllowed} e 0. ${ruleText}`
-        );
+        setResult(true, "Simulação aprovada",
+          `Cada período isolado e todas as janelas analisadas ficaram entre ${minAllowed} e 0. Todos os períodos estão dentro da tolerância prevista pela Regra do 1118.`);
       }
     }
+
 
     function programIsValid(periods) {
       const validation = validatePeriods(periods);
       if (validation.errors.length) return null;
 
       const windows = analysisWindows(periods, turnEl.value);
+      const balances = periodBalances(periods, turnEl.value);
       const minAllowed = scaleTypeEl.value === "4x6" ? -8 : -5;
 
-      if (!windows.length) return null;
+      if (!windows.length || !balances.length) return null;
       if (!windows.every(w => w.balance >= minAllowed && w.balance <= 0)) return null;
+      if (!balances.every(p => p.balance >= minAllowed && p.balance <= 0)) return null;
 
       const calc = calculate(periods, turnEl.value);
-      const worstBalance = Math.min(...windows.map(w => w.balance));
-      const totalDistanceFromZero = windows.reduce((sum, w) => sum + Math.abs(w.balance), 0);
+      const worstBalance = Math.min(...balances.map(p => p.balance));
+      const totalDistanceFromZero = balances.reduce((sum, p) => sum + Math.abs(p.balance), 0);
 
       return {
-        periods,
-        windows,
-        calc,
-        worstBalance,
+        periods, windows, balances, calc, worstBalance,
         score: totalDistanceFromZero + (calc.workDays * 0.002)
       };
     }
+
 
     function cloneShiftedPeriods(referencePeriods, offsets) {
       return referencePeriods.map((p, i) => ({
@@ -1374,8 +1405,10 @@
 
     function findVacationSuggestions(referencePeriods) {
       const year = Number(yearEl.value);
-      const yearStart = new Date(year, 0, 1, 12);
-      const yearEnd = new Date(year, 11, 31, 12);
+      const today = new Date();
+      today.setHours(12, 0, 0, 0);
+      const yearStart = today;
+      const yearEnd = new Date(year + 1, 11, 31, 12);
       const originalKey = referencePeriods
         .map(p => `${toISO(p.start)}_${toISO(p.end)}`)
         .join("|");
@@ -1498,8 +1531,7 @@
       if (!suggestions.length) {
         box.innerHTML = `
           <div class="suggestion-status">
-            Não foram encontradas três combinações válidas neste ano para o turno selecionado.
-            Tente outro turno ou faça uma simulação manual.
+            Não foram encontradas opções válidas até 60 dias antes ou depois das datas escolhidas.
           </div>
         `;
         return;
@@ -1570,9 +1602,7 @@
         if (!suggestions.length) {
           box.innerHTML = `
             <div class="suggestion-status">
-              Não foram encontradas alternativas válidas próximas às datas escolhidas,
-              mantendo os mesmos ${validation.total} dias e a mesma divisão dos períodos.
-              Tente datas iniciais um pouco diferentes.
+              Não foram encontradas opções válidas até 60 dias antes ou depois das datas escolhidas.
             </div>
           `;
         }
